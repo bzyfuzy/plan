@@ -1,0 +1,2553 @@
+{
+  "project": "IKH_NUUDEL 3.0 planning",
+  "version": "7.0",
+  "total_services": 13,
+  "effort_type": "individual",
+  "scale_target": {
+    "mn": "200+ сургуулийг дэмжих нэг код суурьтай, multi-tenant SaaS LMS платформ; нэг дор 50,000 сурагч зэрэгцээ шалгалт өгөх боломжтой",
+    "eng": "Single-codebase, multi-tenant SaaS LMS platform supporting 200+ schools; capable of 50,000 students taking exams concurrently"
+  },
+  "plan_overview": {
+    "main_goals": {
+      "mn": [
+        "200+ сургуулийг дэмжих multi-tenant архитектур барих (tenant isolation, per-school тохиргоо)",
+        "Legacy /хуучин систем/ өгөгдлийг сургууль бүрээр 100% баталгаатай шилжүүлэх",
+        "Үйлчилгээ тасрахгүй, сургуулиудаар үе шаттай шилжилт (cohort-based rollout)",
+        "Бүх микросервисүүд production бэлэн, мониторингтой, horizontal scale хийх боломжтой",
+        "ESIS интеграц сургууль бүрт автомат голчилсон",
+        "Tenant-aware billing/subscription удирдлага",
+        "Шалгалт өгөх системийг (exam-engine) assessment-service-ээс тусдаа, 50,000 зэрэгцээ сурагчийн ачааллыг даах архитектураар барих"
+      ],
+      "eng": [
+        "Build multi-tenant architecture supporting 200+ schools (tenant isolation, per-school configuration)",
+        "100% legacy data migrated per-school with verifiable integrity",
+        "Zero downtime cutover, phased rollout across school cohorts",
+        "All microservices production‑ready, monitored, and horizontally scalable",
+        "ESIS integration fully automated per tenant",
+        "Tenant-aware billing/subscription management",
+        "Build the exam-taking system (exam-engine) as a separate, independently scalable service capable of 50,000 concurrent students"
+      ]
+    },
+    "principles": {
+      "mn": [
+        "Multi-tenancy – schema-based isolation: сургууль бүр өөрийн DB схематай (PostgreSQL schema-per-tenant), нэг код суурь",
+        "Shared schema exception (hybrid) – Контент, Медиа, Шалгалт, Даалгавар ...",
+        "Domain-driven design – тодорхой сервис хил хязгаар ",
+        "Event-driven харилцаа (NATS) – assessment ба academic хооронд синк холбоогүй, tenant-scoped events",
+        "Horizontal scalability – stateless сервис, DB connection pooling, caching, sharding/partitioning by tenant",
+        "Аюулгүй байдлын загвар – RBAC, JWT (tenant claim), audit лог, brute-force хамгаалалт, cross-tenant data leakage хамгаалалт",
+        "Infrastructure as code – Docker, Kubernetes, CI/CD, Prometheus + Grafana, multi-tenant observability (per-school metrics)"
+      ],
+      "eng": [
+        "Multi-tenancy – schema-based isolation: each school gets its own DB schema (PostgreSQL schema-per-tenant), single shared codebase",
+        "Shared schema exception (hybrid) – Content, Media (MinIO), and Exam, Program live in one shared schema",
+        "Domain‑driven design – clear service boundaries ",
+        "Event‑driven communication (NATS) – no sync coupling between assessment and academic, tenant-scoped events",
+        "Horizontal scalability – stateless services, DB connection pooling, caching, sharding/partitioning by tenant",
+        "Security by design – RBAC, JWT (tenant claim), audit logs, brute‑force protection, cross-tenant data leakage prevention",
+        "Infrastructure as code – Docker, Kubernetes, CI/CD, Prometheus + Grafana, multi-tenant observability (per-school metrics)"
+      ]
+    },
+    "acceptance_criteria": {
+      "mn": [
+        "Epic 0–17 бүх user story хэрэгжсэн, тестлэгдсэн",
+        "200+ сургуулийн өгөгдөл тус тусдаа тусгаарлагдсан, cross-tenant дамжуулалт боломжгүй",
+        "Шилжүүлгийн баталгаажуулалт: legacy болон шинэ системийн бичлэгүүд сургууль бүрээр 100% таарсан",
+        "Гүйцэтгэл: API хариу < 200ms p95, 200+ сургуулийн зэрэгцээ ачааллын үед",
+        "Exam-engine 50,000 зэрэгцээ сурагчийн load test-ийг алдаагүй давсан (answer loss = 0)",
+        "Cutover-ын дараа критик алдаа байхгүй (severity 1 & 2 = 0)",
+        "ESIS синхрончлолын хоцрогдол < 5 минут оргил ачааллын үед, сургууль бүрт",
+        "Шинэ сургууль нэмэх (tenant onboarding) автоматжуулсан, < 1 өдөр",
+        "Багийн баримт бичиг (handover) бүрэн"
+      ],
+      "eng": [
+        "All user stories from epics 0–17 implemented and tested",
+        "Data for 200+ schools fully isolated; no cross-tenant data leakage possible",
+        "Migration validation: 100% record match between legacy and new system, per school",
+        "Performance: API response < 200ms p95 under concurrent load from 200+ schools",
+        "exam-engine passes 50,000-concurrent-student load test with zero answer loss",
+        "No critical bugs after cutover (severity 1 & 2 = 0)",
+        "ESIS sync lag < 5 minutes during peak hours, per tenant",
+        "New school (tenant) onboarding automated, < 1 day turnaround",
+        "Team handover documentation complete"
+      ]
+    }
+  },
+  "team": {
+    "roles": [
+      {
+        "role": "Architect",
+        "count": 1,
+        "responsibility": "System design, API contracts, event schema, RBAC, technical governance"
+      },
+      {
+        "role": "Backend Developer (Senior)",
+        "count": 3,
+        "responsibility": "Microservice implementation, business logic, database, integration"
+      },
+      {
+        "role": "Frontend Developer",
+        "count": 2,
+        "responsibility": "Admin dashboard, schedule UI, grade views, cafeteria UI, teacher portals"
+      },
+      {
+        "role": "DevOps Engineer",
+        "count": 1,
+        "responsibility": "Infrastructure, CI/CD, monitoring, multi-tenant scaling (Kubernetes), exam-engine autoscaling, cutover"
+      },
+      {
+        "role": "Data Engineer",
+        "count": 1,
+        "responsibility": "ETL pipelines, per-school data migration, validation"
+      },
+      {
+        "role": "QA Engineer",
+        "count": 1,
+        "responsibility": "Testing, validation, performance/load testing at 200+ school scale and 50,000-concurrent exam load"
+      }
+    ],
+    "velocity_assumption": "Each developer delivers 25–30 story points per sprint (2 weeks); 60 realistic hours/person/sprint (10 days x 6 hrs)",
+    "scale_note": {
+      "mn": "9 хүний багаар 200+ сургууль, multi-tenancy, 50,000 зэрэгцээ шалгалтын exam-engine зэрэг өндөр цар хүрээтэй ажлыг хийхээр төлөвлөсөн тул бодит хугацаа анхны төлөвлөгөөнөөс уртасна; DevOps/Data/QA нэг хүн тус бүр төлөвлөгдсөн тул эдгээр чиглэлээр bottleneck үүсэх эрсдэлтэй.",
+      "eng": "With a 9-person team covering 200+ schools, multi-tenancy, and a 50,000-concurrent exam-engine, the realistic timeline is longer than the original single-school plan; DevOps/Data Engineering/QA each have only 1 person, so those are the most likely bottlenecks."
+    },
+    "capacity_analysis": {
+      "total_realistic_hours": 2633,
+      "note": {
+        "mn": "Анхаар: нийт 2633 цагийг багийн нийт хүчин чадал (9 хүн x 60ц/sprint = 540ц/sprint)-д хуваавал 5 sprint гэж гарна, гэхдээ энэ нь буруу таамаглал — учир нь өөр role-ийн ажлыг өөр хүн хийж чадахгүй (жишээ нь Backend ажлыг QA хийж чадахгүй). Role тус бүрээр тооцоход Backend Developer (Senior) хамгийн их саатуулагч (bottleneck) болно.",
+        "eng": "Caution: dividing total hours (2633h) by pooled team capacity (9 people x 60h/sprint = 540h/sprint) naively suggests 5 sprints, but that's misleading — work isn't fungible across roles (QA can't absorb Backend work). Computed per-role, Backend Developer (Senior) is the true bottleneck."
+      },
+      "per_role_sprints_needed": [
+        {
+          "role": "Backend Developer (Senior)",
+          "headcount": 3,
+          "total_hours": 1356,
+          "capacity_per_sprint": 180,
+          "sprints_needed": 8
+        },
+        {
+          "role": "Frontend Developer",
+          "headcount": 2,
+          "total_hours": 540,
+          "capacity_per_sprint": 120,
+          "sprints_needed": 5
+        },
+        {
+          "role": "Data Engineer",
+          "headcount": 1,
+          "total_hours": 283,
+          "capacity_per_sprint": 60,
+          "sprints_needed": 5
+        },
+        {
+          "role": "Architect",
+          "headcount": 1,
+          "total_hours": 186,
+          "capacity_per_sprint": 60,
+          "sprints_needed": 4
+        },
+        {
+          "role": "DevOps Engineer",
+          "headcount": 1,
+          "total_hours": 178,
+          "capacity_per_sprint": 60,
+          "sprints_needed": 3
+        },
+        {
+          "role": "QA Engineer",
+          "headcount": 1,
+          "total_hours": 90,
+          "capacity_per_sprint": 60,
+          "sprints_needed": 2
+        }
+      ],
+      "theoretical_minimum_sprints": 8,
+      "theoretical_minimum_duration_weeks": 16,
+      "realistic_sequential_sprints": 10,
+      "realistic_sequential_duration_weeks": 20,
+      "sequencing_note": {
+        "mn": "8 sprint бол онолын доод хязгаар (1356ц Backend ажлыг хоосон зайгүй бөглөвөл). Гэхдээ epic-үүдийг дараалан (тэргүүлэх ач холбогдлын дарааллаар) хийхэд зарим epic бүтэн sprint-д багтахгүй, ирэх sprint-рүү шилждэг тул бодит хугацаа 10 sprint (20 долоо хоног) болно.",
+        "eng": "8 sprints is the theoretical floor (perfectly packing 1356h of Backend work with zero gaps). But scheduling epics sequentially in priority order leaves some sprints with unused capacity carried forward, pushing the realistic total to 10 sprints (20 weeks)."
+      },
+      "bottleneck_role": "Backend Developer (Senior)"
+    }
+  },
+  "services": [
+    {
+      "name": "tenant-service",
+      "description": {
+        "mn": "Tenant service - 200+ сургуулийн (tenant) бүртгэл, тохиргоо, onboarding, subscription/billing төлөвийг удирдана. Schema-based isolation: сургууль бүрт PostgreSQL schema автоматаар үүсгэж/удирдана. Бүх бусад сервисийн tenant context-ийн эх сурвалж.",
+        "eng": "Tenant service - manages registration, configuration, onboarding, and subscription/billing state for 200+ schools (tenants). Schema-based isolation: automatically provisions and manages a dedicated PostgreSQL schema per school. Source of truth for tenant context used by all other services."
+      },
+      "responsibilities": {
+        "mn": [
+          "Сургууль (tenant) бүртгэх, CRUD",
+          "Tenant onboarding workflow (шинэ сургуулийн DB schema автоматаар үүсгэж, тохируулах)",
+          "DB schema-router: tenant_id-аар зөв PostgreSQL schema-г сонгох (connection routing)",
+          "Per-tenant тохиргоо (subdomain, лого, тайлбар, оны хуанли)",
+          "Subscription/billing plan, эрхийн хязгаарлалт удирдах",
+          "Tenant suspend/activate (schema-г disable/drop)",
+          "Tenant-level usage/audit metrics"
+        ],
+        "eng": [
+          "School (tenant) registration, CRUD",
+          "Tenant onboarding workflow (automatically provisions a new PostgreSQL schema per school)",
+          "DB schema-router: resolves tenant_id to the correct PostgreSQL schema (connection routing)",
+          "Per-tenant configuration (subdomain, branding, academic calendar)",
+          "Subscription/billing plan and entitlement management",
+          "Tenant suspend/activate (disable/drop schema)",
+          "Tenant-level usage/audit metrics"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "gateway",
+      "description": {
+        "mn": "API Gateway - бүх микросервисүүдийн нэгдсэн орц цэг. Хүсэлтийг чиглүүлэх, tenant resolution (subdomain/header-аар), ачааллын тэнцвэржүүлэлт, хандалтын хяналт, rate limiting (tenant-аар) зэргийг гүйцэтгэнэ.",
+        "eng": "API Gateway - single entry point for all microservices. Handles request routing, tenant resolution (via subdomain/header), load balancing, access control, and per-tenant rate limiting."
+      },
+      "responsibilities": {
+        "mn": [
+          "Хүсэлтийг зөв сервис рүү чиглүүлэх",
+          "Tenant resolution (subdomain/header-ээс tenant_id тодорхойлох)",
+          "JWT токен баталгаажуулалт (tenant claim-тай)",
+          "Rate limiting хийх (tenant-аар)",
+          "Request/response лог хөтлөх (tenant_id-тай)",
+          "CORS тохиргоо",
+          "Ачааллын тэнцвэржүүлэлт"
+        ],
+        "eng": [
+          "Route requests to correct service",
+          "Tenant resolution (resolve tenant_id from subdomain/header)",
+          "JWT token validation (with tenant claim)",
+          "Per-tenant rate limiting",
+          "Request/response logging (tagged with tenant_id)",
+          "CORS configuration",
+          "Load balancing"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "auth-service",
+      "description": {
+        "mn": "Authentication service - хэрэглэгчийн нэвтрэлт, токен үүсгэлт, токен баталгаажуулалт, сессийн удирдлагыг хариуцна.",
+        "eng": "Authentication service - handles user login, token generation, token validation, and session management."
+      },
+      "responsibilities": {
+        "mn": [
+          "Login/logout функц",
+          "JWT access & refresh token үүсгэх",
+          "Token баталгаажуулалт",
+          "Token revoke (blacklist)",
+          "Brute-force хамгаалалт",
+          "Audit log хөтлөх"
+        ],
+        "eng": [
+          "Login/logout functionality",
+          "JWT access & refresh token generation",
+          "Token validation",
+          "Token revocation (blacklist)",
+          "Brute-force protection",
+          "Audit logging"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "user-service",
+      "description": {
+        "mn": "User service - хэрэглэгчийн identity (нэр, имэйл, үүрэг) болон профайл мэдээллийг удирдана. Зөвхөн identity төвлөрсөн, academic-specific мэдээллийг агуулахгүй.",
+        "eng": "User service - manages user identity (name, email, role) and profile information. Focused only on identity, does not contain academic-specific data."
+      },
+      "responsibilities": {
+        "mn": [
+          "User CRUD үйлдлүүд",
+          "Профайл мэдээлэл хадгалах",
+          "Role assignment (student/teacher/parent/staff/manager)",
+          "Хэрэглэгч хайх",
+          "Batch import/export",
+          "Profile picture upload (content-service ашиглан)",
+          "Сурагчийн өргөтгөсөн профайл (эрүүл мэнд, өндөр жин, дүрэм, сурах бичиг, үйл ажиллагаа, амжилт, зан араншин)"
+        ],
+        "eng": [
+          "User CRUD operations",
+          "Profile information storage",
+          "Role assignment (student/teacher/parent/staff/manager)",
+          "User search",
+          "Batch import/export",
+          "Profile picture upload (using content-service)",
+          "Extended student profile (health, growth, uniform, textbooks, activities, achievements, behavior)"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "classroom-service",
+      "description": {
+        "mn": "Classroom service - ангийн удирдлага, сурагч бүртгэл, багш томилолт, ирц хяналт, хуваарийн execution layer, хичээлийн бүртгэл (lesson), ангийн сэтгүүл (journal), багшийн хичээлийн лог зэргийг хариуцна.",
+        "eng": "Classroom service - handles class management, student enrollment, teacher assignment, attendance tracking, schedule execution, lesson entity, class journal, and teacher teaching log."
+      },
+      "responsibilities": {
+        "mn": [
+          "Ангийн CRUD",
+          "Сурагч ангид бүртгэх/зөөх/хасах",
+          "Багш томилох",
+          "Ирц тэмдэглэх, тайлан гаргах",
+          "Хичээлийн хуваарийн execution layer",
+          "Schedule generator (constraint-based)",
+          "Lesson entity (огноо, сэдэв, багшийн тэмдэглэл)",
+          "Ангийн сэтгүүл (ирц, хичээлийн тэмдэглэл, сурагчийн тэмдэглэл, хураангуй)",
+          "Багшийн хичээлийн лог (subject teacher per lesson)"
+        ],
+        "eng": [
+          "Class CRUD operations",
+          "Student enrollment/transfer/removal",
+          "Teacher assignment",
+          "Attendance marking and reporting",
+          "Schedule execution layer",
+          "Schedule generator (constraint-based)",
+          "Lesson entity (date, topic, teacher notes)",
+          "Class journal (attendance, lesson notes, student notes, summary)",
+          "Teacher teaching log (subject teacher per lesson)"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "assessment-service",
+      "description": {
+        "mn": "Assessment service - даалгавар, ангийн дүнгийн удирдлагыг хариуцна (шалгалт ТОДОРХОЙЛОХ, дүн эцэслэх). Бодит шалгалт өгөх процесс нь тусдаа exam-engine системд явагдана; assessment-service зөвхөн эцсийн дүнг хүлээж авна. Дүн эцэслэгдэхэд grade.finalized event гаргаж, бусад сервисэд мэдээлнэ. Үнэлгээний категори (Үнэлгээ 1, Үнэлгээ 2) дэмжинэ.",
+        "eng": "Assessment service - handles assignment and classroom grade management (exam definition, grade finalization). The actual exam-taking process runs in a separate exam-engine system; assessment-service only receives final results. Emits grade.finalized events when grades are finalized to notify other services. Supports grade categories (Assessment 1, Assessment 2)."
+      },
+      "responsibilities": {
+        "mn": [
+          "Шалгалт/даалгавар тодорхойлох (метадата: гарчиг, огноо, дээд оноо)",
+          "Дүн оруулах (гараар/файлаар, эсвэл exam-engine-ээс event-ээр)",
+          "Дүн тооцох (weighted average)",
+          "Дүнгийн дүн шинжилгээ, тайлан",
+          "grade.finalized event гаргах",
+          "Student grade view",
+          "Үнэлгээний категори (term, season, midyear, end-of-year)"
+        ],
+        "eng": [
+          "Exam/assignment definition (metadata: title, date, max score)",
+          "Grade entry (manual/file import, or via event from exam-engine)",
+          "Grade calculation (weighted average)",
+          "Grade analytics and reporting",
+          "Publish grade.finalized events",
+          "Student grade view",
+          "Grade categories (term, season, midyear, end-of-year)"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "exam-engine",
+      "description": {
+        "mn": "Exam Engine - assessment-service-ээс бие даасан, өндөр зэрэгцээ ачааллыг даах шалгалт өгөх систем. 200+ сургуулийн нийт 50,000 сурагч зэрэгцээ шалгалт өгөх боломжтой байхаар зохиогдсон. Зөвхөн real-time exam session, хариулт хадгалалт, цаг хяналт, integrity-г хариуцна; дүн тооцоо, тайланг assessment-service хариуцна. HYBRID: асуултын сан (question bank) нь global (бүх сургуульд нийтлэг, owner_school_id=NULL) болон school-specific (зөвхөн тухайн сургуулийн өөрийн зохиосон шалгалт, owner_school_id=X) хосолсон; сурагчийн session, хариулт, оноо (PII) үргэлж тухайн сургуулийн tenant schema-д хадгалагдана.",
+        "eng": "Exam Engine - a standalone, high-concurrency exam-taking system independent of assessment-service. Designed to support 50,000 students across 200+ schools taking exams simultaneously. Owns only the real-time exam session, answer persistence, timer enforcement, and integrity checks; grading/reporting remains in assessment-service. HYBRID: the question bank holds both global questions (shared across all schools, owner_school_id=NULL) and school-specific questions/exams (private to one school, owner_school_id=X); student sessions, answers, and scores (PII) always remain in the owning school's tenant schema."
+      },
+      "responsibilities": {
+        "mn": [
+          "Шалгалтын session удирдлага (эхлэх/хариулах/дуусгах)",
+          "Хариулт submission pipeline (queue-backed, write-buffered)",
+          "Server-side цаг хяналт",
+          "Single active session enforcement, anti-cheating (tab-switch detection)",
+          "Question randomization сурагч бүрт (global + тухайн сургуулийн private асуултын сангаас)",
+          "Proctor/live monitoring dashboard",
+          "Дуусгасан дүнг assessment-service рүү event-ээр илгээх"
+        ],
+        "eng": [
+          "Exam session lifecycle management (start/answer/submit)",
+          "Answer submission pipeline (queue-backed, write-buffered)",
+          "Server-side timer enforcement",
+          "Single active session enforcement, anti-cheating (tab-switch detection)",
+          "Per-student question randomization (drawn from global + the school's own private question bank)",
+          "Proctor/live monitoring dashboard",
+          "Emit finalized results to assessment-service via event"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "academic-service",
+      "description": {
+        "mn": "Academic service - сурагчдын академик амьдралын циклийг удирдана: дэвшилт (promotion), төгсөлт (graduation). assessment-service-с ирсэн grade.finalized event-д хариу үйлдэл хийнэ.",
+        "eng": "Academic service - manages student academic lifecycle: promotion and graduation. Reacts to grade.finalized events from assessment-service."
+      },
+      "responsibilities": {
+        "mn": [
+          "Promotion engine (дүнгээс хамаарч дэвшүүлэх)",
+          "Graduation engine (төгсөх эрх шалгах)",
+          "Кредит болон шаардлагын биелэлт шалгах",
+          "Зөвшөөрлийн workflow",
+          "Transcript PDF үүсгэх",
+          "Student academic record хөтлөх",
+          "Сурагчийн жилийн тайлан (ирц, зан араншин, үйл ажиллагаа)"
+        ],
+        "eng": [
+          "Promotion engine (grade-based promotion)",
+          "Graduation engine (eligibility checking)",
+          "Credit and requirement fulfillment checking",
+          "Approval workflow",
+          "Transcript PDF generation",
+          "Student academic record management",
+          "Student annual report (attendance, behavior, activities)"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "curriculum-service",
+      "description": {
+        "mn": "Curriculum service - \"what to teach\" - хичээлийн хөтөлбөр, курс, хичээлийн төлөвлөгөө, даалгаврын сан, үнэлгээний санг удирдана. Content-service-тэй холбогдож материалын холбоос үүсгэнэ.",
+        "eng": "Curriculum service - 'what to teach' - manages academic programs, courses, lesson plans, assignment bank, and assessment bank. Integrates with content-service to link materials."
+      },
+      "responsibilities": {
+        "mn": [
+          "Course definition (код, нэр, кредит)",
+          "Хичээлийн төлөвлөгөө (сэдэв, зорилго)",
+          "Curriculum versioning",
+          "Content-service-тэй холбогдох",
+          "Хичээлийн prerequisites",
+          "Learning outcomes хянах",
+          "Даалгаврын сан (assignment bank)",
+          "Үнэлгээний сан (assessment bank / rubric)"
+        ],
+        "eng": [
+          "Course definition (code, name, credits)",
+          "Lesson plans (topics, objectives)",
+          "Curriculum versioning",
+          "Integration with content-service",
+          "Course prerequisites",
+          "Learning outcomes tracking",
+          "Assignment bank",
+          "Assessment bank (rubrics)"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "content-service",
+      "description": {
+        "mn": "Content service - \"with what\" - файл, медиа, сургалтын материалыг хадгалж, удирдана. MinIO объект хадгалах системтэй холбогдож, RBAC хандалтын хяналт хийнэ. Хичээлийн санг дэмжинэ. HYBRID: нэг нэгдсэн сан дотор global (бүх сургуульд нийтлэг, owner_school_id = NULL) болон school-specific (зөвхөн тухайн сургуульд харагдах private, owner_school_id = X) контент зэрэг оршино.",
+        "eng": "Content service - 'with what' - stores and manages files, media, and learning materials. Integrates with MinIO object storage and provides RBAC access control. Supports lesson library. HYBRID: one shared store holds both global content (visible to every school, owner_school_id = NULL) and school-specific content (private to one school, owner_school_id = X)."
+      },
+      "responsibilities": {
+        "mn": [
+          "Файл байршуулах (MinIO, нэгдсэн bucket, owner_school_id metadata-тай)",
+          "Медиа metadata удирдах (global vs school-specific тэмдэглэгээ)",
+          "Access control (RBAC) – global контентыг бүх сургуульд, school-specific контентыг зөвхөн эзэн сургуульд харуулах",
+          "Content search (global + өөрийн сургуулийн контентоор шүүх)",
+          "Файлын хувилбар хянах",
+          "CDN интеграц",
+          "Хичээлийн сан (lesson library – нийтлэг болон сургуулийн өөрийн хувилбар)"
+        ],
+        "eng": [
+          "File upload (MinIO, single bucket, tagged with owner_school_id)",
+          "Media metadata management (global vs school-specific flag)",
+          "Access control (RBAC) – global content visible to all schools, school-specific content visible only to its owning school",
+          "Content search (filterable by global + own school's content)",
+          "File versioning",
+          "CDN integration",
+          "Lesson library (shared items plus each school's own private items)"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "esis-adapter",
+      "description": {
+        "mn": "ESIS Adapter - ESIS (Education Management Information System) системтэй холбогдох adapter. Өгөгдөл синхронизац, retry механизм, dead letter queue-тай.",
+        "eng": "ESIS Adapter - adapter for connecting with ESIS (Education Management Information System). Handles data synchronization with retry mechanism and dead letter queue."
+      },
+      "responsibilities": {
+        "mn": [
+          "ESIS-ээс өгөгдөл татах",
+          "Өгөгдлийг шинэ системд синхрончлох",
+          "Retry механизм",
+          "Dead Letter Queue (DLQ)",
+          "Sync статус хянах dashboard",
+          "Алдааны лог хөтлөх"
+        ],
+        "eng": [
+          "Pull data from ESIS",
+          "Synchronize data to new system",
+          "Retry mechanism",
+          "Dead Letter Queue (DLQ)",
+          "Sync status dashboard",
+          "Error logging"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "cafeteria-service",
+      "description": {
+        "mn": "Cafeteria service - хоолны газрын домэйныг удирдана: хоолны төлөвлөгөө, цэс, сурагчийн хоол сонголт. Шууд төлбөр боловсруулдаггүй, зөвхөн event гаргаж financial-service-д мэдээлнэ.",
+        "eng": "Cafeteria service - manages cafeteria domain: meal plans, menus, student meal selection. Does not process payments directly, only emits events for financial-service."
+      },
+      "responsibilities": {
+        "mn": [
+          "Хоолны төлөвлөгөө тодорхойлох",
+          "Өдрийн цэс удирдах",
+          "Сурагчийн хоол сонголт",
+          "meal.selected event гаргах",
+          "Хоолны статистик, тайлан",
+          "Хоолны үлдэгдэл хянах"
+        ],
+        "eng": [
+          "Meal plan definition",
+          "Daily menu management",
+          "Student meal selection",
+          "Emit meal.selected events",
+          "Meal statistics and reporting",
+          "Meal inventory tracking"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    },
+    {
+      "name": "financial-service",
+      "description": {
+        "mn": "Financial service - БҮХ санхүүгийн гүйлгээг нэгдсэн байдлаар удирдана. Хичээлийн төлбөр, хоолны төлбөр, бусад хураамжийг боловсруулж, нэхэмжлэх, үлдэгдэл хөтөлнө.",
+        "eng": "Financial service - centrally manages ALL financial transactions. Processes tuition, meal payments, and other fees, and manages invoices and balances."
+      },
+      "responsibilities": {
+        "mn": [
+          "Сурагчийн үлдэгдэл хянах",
+          "Нэхэмжлэх үүсгэх (хичээл, хоол, хураамж)",
+          "Төлбөр боловсруулах (gateway интеграц)",
+          "Гүйлгээний түүх хөтлөх",
+          "Санхүүгийн тайлан",
+          "Авлага/өглөг хянах"
+        ],
+        "eng": [
+          "Student balance tracking",
+          "Invoice generation (tuition, meals, fees)",
+          "Payment processing (gateway integration)",
+          "Transaction history",
+          "Financial reporting",
+          "Receivables/payables tracking"
+        ]
+      },
+      "tech_stack": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"]
+    }
+  ],
+  "epics": [
+    {
+      "id": "Epic0",
+      "domain": {
+        "mn": "Архитектур ба Системийн Дизайн",
+        "eng": "Architecture & System Design"
+      },
+      "title": {
+        "mn": "Системийн архитектур тодорхойлох",
+        "eng": "Define System Architecture"
+      },
+      "description": {
+        "mn": "Микросервис архитектур, API contract, event-driven design болон security загварыг тодорхойлох. Энэ нь бүх системийн суурь бөгөөд дараагийн бүх хөгжүүлэлтийн чиглэлийг тодорхойлно.",
+        "eng": "Define microservice architecture, API contracts, event-driven design and security model. This is the foundation of the entire system and will guide all subsequent development."
+      },
+      "sprint": "Sprint 1",
+      "duration": "2 weeks",
+      "priority": "Critical",
+      "assigned_roles": ["Architect"],
+      "user_stories": [
+        {
+          "id": "US0.1",
+          "title": {
+            "mn": "Architecture design хийх",
+            "eng": "Design system architecture"
+          },
+          "description": {
+            "mn": "Микросервисүүдийн хоорондын харилцаа, өгөгдлийн урсгал, аюулгүй байдлын загварыг бүрэн тодорхойлох.",
+            "eng": "Fully define the communication between microservices, data flow, and security model."
+          },
+          "story_points": 13,
+          "service": "Architecture",
+          "tasks": [
+            {
+              "name": "Microservice boundary тодорхойлох ",
+              "description": "Сервисүүдийн хариуцлагын хил хязгаарыг тодорхойлох",
+              "original_hours": 8,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            },
+            {
+              "name": "API contract (OpenAPI)",
+              "description": "Бүх REST API-ийн OpenAPI specification бичих",
+              "original_hours": 10,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            },
+            {
+              "name": "Event contract (NATS) – assessment → academic events",
+              "description": "Event-driven архитектурын event schema-г тодорхойлох",
+              "original_hours": 10,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            },
+            {
+              "name": "RBAC model design",
+              "description": "Role-based access control загвар зохиох",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic1",
+      "domain": {
+        "mn": "Multi-Tenancy ба Сургуулийн Onboarding",
+        "eng": "Multi-Tenancy & School Onboarding"
+      },
+      "title": {
+        "mn": "200+ сургуулийн tenant архитектур",
+        "eng": "200+ school tenant architecture"
+      },
+      "description": {
+        "mn": "Бүх сервисийг multi-tenant болгож хувиргах: tenant_id-аар өгөгдлийн тусгаарлалт, tenant-service хөгжүүлэлт, шинэ сургууль нэгтгэх automated onboarding, tenant-aware billing. Энэ Epic нь Sprint 0-1-тэй зэрэгцээ эхэлж, бусад бүх сервисийн суурь шаардлага болно.",
+        "eng": "Convert all services to multi-tenant: tenant_id-based data isolation, tenant-service development, automated onboarding for new schools, tenant-aware billing. Runs in parallel with Sprint 0-1 and is a foundational requirement for every other service."
+      },
+      "sprint": "Sprint 1",
+      "duration": "2 weeks",
+      "priority": "Critical",
+      "assigned_roles": [
+        "Architect",
+        "Backend Developer (Senior)",
+        "DevOps Engineer",
+        "Data Engineer"
+      ],
+      "user_stories": [
+        {
+          "id": "US1.1",
+          "title": {
+            "mn": "Tenant-service ба data isolation",
+            "eng": "Tenant-service & data isolation"
+          },
+          "description": {
+            "mn": "Сургуулийн (tenant) бүртгэл, тохиргооны сервис хийж, schema-based isolation-аар бүх domain entity-г сургууль бүрийн PostgreSQL schema-д байршуулах стратегийг хэрэгжүүлэх.",
+            "eng": "Build the tenant registration/configuration service and implement schema-based isolation, placing all domain entities in a per-school PostgreSQL schema."
+          },
+          "story_points": 21,
+          "service": "tenant-service",
+          "tasks": [
+            {
+              "name": "Schema-per-tenant архитектур баталгаажуулах",
+              "description": "PostgreSQL schema-based isolation: сургууль бүр өөрийн schema авна (нэг database, олон schema). Schema naming convention, миграцийн стратеги баталгаажуулах",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            },
+            {
+              "name": "Hybrid shared-schema exception тодорхойлох (Content, Media, Exam bank)",
+              "description": "content-service, MinIO media, exam-engine-ийн асуултын сан зэрэг нэг нэгдсэн (per-tenant биш) schema-д хадгалагдахаар тодорхойлох, гэхдээ мөр бүрт nullable owner_school_id нэмж global (NULL) ба school-specific/private (owner_school_id=X) контентыг ялгах. Tenant-aware router нь эдгээр сервисийн хүсэлтийг global+own-school filter-тэйгээр нэгдсэн schema руу чиглүүлэх ёстой.",
+              "original_hours": 6,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            },
+            {
+              "name": "Tenant CRUD + onboarding API",
+              "description": "Сургууль бүртгэх, тохируулах, идэвхжүүлэх API",
+              "original_hours": 14,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Tenant-aware DB connection router (бүх сервист)",
+              "description": "JWT-ийн tenant claim-аас schema нэр тогтоож, ORM/DB connection-ийг тухайн tenant-ийн schema руу автоматаар чиглүүлэх middleware (search_path эсвэл connection pool per schema)",
+              "original_hours": 16,
+              "realistic_hours": 28,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Schema migration tooling (бүх tenant schema-д зэрэг ажиллуулах)",
+              "description": "Бүх микросервисийн DB migration-ийг 200+ tenant schema дээр автоматжуулан, дараалан/багцаар ажиллуулах tooling",
+              "original_hours": 14,
+              "realistic_hours": 26,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer"
+            },
+            {
+              "name": "Cross-tenant leakage automated test suite",
+              "description": "Tenant хооронд өгөгдөл алдагдахгүй эсэхийг шалгах automated тест",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "QA Engineer"
+            }
+          ]
+        },
+        {
+          "id": "US1.2",
+          "title": {
+            "mn": "Автомат tenant onboarding ба scaling",
+            "eng": "Automated tenant onboarding & scaling"
+          },
+          "description": {
+            "mn": "Шинэ сургуулийг < 1 өдрийн дотор автоматаар тохируулах, 200+ сургуулийн ачааллыг даах infrastructure.",
+            "eng": "Automatically provision a new school within < 1 day, and ensure infrastructure scales to handle 200+ schools."
+          },
+          "story_points": 21,
+          "service": "tenant-service",
+          "tasks": [
+            {
+              "name": "Onboarding wizard (admin UI)",
+              "description": "Сургуулийн нэр, лого, оны хуанли, эхний admin хэрэглэгчийг тохируулах wizard",
+              "original_hours": 14,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Tenant provisioning automation (DB schema/seed)",
+              "description": "Шинэ tenant-д шаардлагатай эх өгөгдөл, тохиргоог автоматаар үүсгэх script",
+              "original_hours": 12,
+              "realistic_hours": 20,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Horizontal autoscaling (Kubernetes HPA) тохируулах",
+              "description": "200+ сургуулийн зэрэгцээ ачааллыг даах autoscaling policy",
+              "original_hours": 14,
+              "realistic_hours": 26,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer"
+            },
+            {
+              "name": "Load test at 200+ tenant scale",
+              "description": "200+ сургуулийн зэрэгцээ хэрэглэгчийн ачааллыг симуляцлах stress test",
+              "original_hours": 10,
+              "realistic_hours": 20,
+              "effort_type": "individual",
+              "suggested_role": "QA Engineer"
+            },
+            {
+              "name": "Tenant-aware billing/subscription hooks",
+              "description": "financial-service-тэй холбогдож сургуулийн subscription/billing-ийг удирдах",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic2",
+      "domain": {
+        "mn": "Инфраструктур ба DevOps",
+        "eng": "Infrastructure & DevOps"
+      },
+      "title": {
+        "mn": "Бэлтгэл ажил ба Инфраструктур",
+        "eng": "Preparation & Infrastructure"
+      },
+      "description": {
+        "mn": "Хөгжүүлэлт, тест, продакшн орчныг бэлтгэх. Docker, CI/CD, monitoring зэрэг суурь инфраструктурыг тохируулах.",
+        "eng": "Prepare development, test, and production environments. Set up foundational infrastructure including Docker, CI/CD, and monitoring."
+      },
+      "sprint": "Sprint 1",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": ["DevOps Engineer"],
+      "user_stories": [
+        {
+          "id": "US2.1",
+          "title": {
+            "mn": "Dev environment бэлдэх",
+            "eng": "Prepare environment"
+          },
+          "description": {
+            "mn": "Хөгжүүлэлтийн орчин, containerization, CI/CD pipeline болон monitoring системийг бүрэн тохируулах.",
+            "eng": "Fully set up development environment, containerization, CI/CD pipeline, and monitoring system."
+          },
+          "story_points": 13,
+          "service": "Infrastructure",
+          "tasks": [
+            {
+              "name": "Docker setup",
+              "original_hours": 12,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "Бүх сервисүүдэд Dockerfile болон docker-compose тохируулах"
+            },
+            {
+              "name": "Redis setup",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "Redis cache болон session storage тохируулах"
+            },
+            {
+              "name": "MinIO setup",
+              "original_hours": 8,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "Object storage (file, media) тохируулах"
+            },
+            {
+              "name": "CI/CD pipeline",
+              "original_hours": 16,
+              "realistic_hours": 28,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "GitHub Actions/GitLab CI pipeline тохируулах (build, test, deploy)"
+            },
+            {
+              "name": "Monitoring (Prometheus + Grafana) тохируулах",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "Системийн метрикс, лог, alert тохируулах"
+            },
+            {
+              "name": "Gateway service эхлүүлэх (Go)",
+              "original_hours": 8,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "API gateway service-ийг суурь функцтэйгээр эхлүүлэх"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic3",
+      "domain": {
+        "mn": "Data Migration",
+        "eng": "Data Migration & Legacy"
+      },
+      "title": {
+        "mn": "Legacy өгөгдөл шилжүүлэх",
+        "eng": "Legacy Data Migration"
+      },
+      "description": {
+        "mn": "Хуучин системийн өгөгдлийг шинэ микросервис архитектурт шилжүүлэх. ETL pipeline, data validation, dual-write механизм хэрэгжүүлэх.",
+        "eng": "Migrate legacy system data to the new microservice architecture. Implement ETL pipeline, data validation, and dual-write mechanism."
+      },
+      "sprint": "Sprint 1",
+      "duration": "2 weeks",
+      "priority": "Critical",
+      "assigned_roles": [
+        "Data Engineer",
+        "Backend Developer (Senior)",
+        "Architect"
+      ],
+      "user_stories": [
+        {
+          "id": "US3.1",
+          "title": {
+            "mn": "Migration pipeline хийх",
+            "eng": "Build migration pipeline"
+          },
+          "story_points": 21,
+          "service": "migration",
+          "description": {
+            "mn": "Legacy өгөгдлийг шинжилж, шилжүүлэх бүрэн pipeline хөгжүүлэх.",
+            "eng": "Develop complete pipeline for analyzing and migrating legacy data."
+          },
+          "tasks": [
+            {
+              "name": "Legacy DB reverse engineering хийх",
+              "original_hours": 16,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer",
+              "description": "Хуучин database-ийн schema, харилцааг задлан шинжлэх"
+            },
+            {
+              "name": "DB mapping document",
+              "original_hours": 12,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer",
+              "description": "Legacy → New schema mapping баримт бичиг бэлтгэх"
+            },
+            {
+              "name": "ETL scripts (Go)",
+              "original_hours": 20,
+              "realistic_hours": 40,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer",
+              "description": "Өгөгдөл татах, хувиргах, ачаалах Go script бичих"
+            },
+            {
+              "name": "Data validation tool",
+              "original_hours": 12,
+              "realistic_hours": 20,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer",
+              "description": "Шилжүүлсэн өгөгдлийн бүрэн бүтэн байдлыг шалгах tool хөгжүүлэх"
+            },
+            {
+              "name": "Dual-write механизм /optional/",
+              "original_hours": 16,
+              "realistic_hours": 28,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хуучин болон шинэ системд зэрэг бичих механизм хэрэгжүүлэх"
+            },
+            {
+              "name": "Design review: dual-write strategy & rollback",
+              "description": "Dual-write механизм, rollback процедурын архитектурын хяналт",
+              "original_hours": 4,
+              "realistic_hours": 6,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US3.2",
+          "title": {
+            "mn": "ETL migration pipeline",
+            "eng": "ETL migration pipeline"
+          },
+          "description": {
+            "mn": "Батлагдсан ETL pipeline-г бүрэн хэрэгжүүлж, тестлэх.",
+            "eng": "Fully implement and test the approved ETL pipeline."
+          },
+          "story_points": 34,
+          "service": "migration",
+          "tasks": [
+            {
+              "name": "Go ETL script бичих",
+              "original_hours": 24,
+              "realistic_hours": 48,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer",
+              "description": "Production түвшний ETL script хөгжүүлэх"
+            },
+            {
+              "name": "Batch migration систем",
+              "original_hours": 20,
+              "realistic_hours": 35,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer",
+              "description": "Batch-оор өгөгдөл шилжүүлэх систем хэрэгжүүлэх"
+            },
+            {
+              "name": "Data validation tool (production grade)",
+              "description": "Өгөгдлийн чанар, бүрэн бүтэн байдлыг баталгаажуулах tool",
+              "original_hours": 16,
+              "realistic_hours": 28,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer"
+            },
+            {
+              "name": "Rollback script",
+              "original_hours": 10,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer",
+              "description": "Алдаа гарсан тохиолдолд буцаах script бэлтгэх"
+            },
+            {
+              "name": "Review: ETL data validation approach",
+              "description": "ETL-ийн өгөгдлийн бүрэн бүтэн байдлыг хангах аргачлалын хяналт",
+              "original_hours": 4,
+              "realistic_hours": 6,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic4",
+      "domain": {
+        "mn": "Нэвтрэлт ба Аюулгүй байдал",
+        "eng": "Authentication & Security"
+      },
+      "title": {
+        "mn": "JWT Authentication + ESIS",
+        "eng": "Authentication + ESIS"
+      },
+      "sprint": "Sprint 2",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": ["Backend Developer (Senior)", "Architect"],
+      "description": {
+        "mn": "JWT-based authentication, ESIS системтэй интеграц, audit logging, security механизмуудыг хэрэгжүүлэх.",
+        "eng": "Implement JWT-based authentication, ESIS integration, audit logging, and security mechanisms."
+      },
+      "user_stories": [
+        {
+          "id": "US4.1",
+          "title": {
+            "mn": "Auth service",
+            "eng": "Auth service"
+          },
+          "story_points": 21,
+          "service": "auth-service",
+          "description": {
+            "mn": "Бүрэн ажиллагаатай authentication service хөгжүүлэх: login, JWT, refresh token, logout, token revoke.",
+            "eng": "Develop fully functional authentication service: login, JWT, refresh token, logout, token revoke."
+          },
+          "tasks": [
+            {
+              "name": "Login + JWT",
+              "original_hours": 12,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хэрэглэгчийн нэвтрэлт болон JWT token үүсгэх"
+            },
+            {
+              "name": "JWT + Refresh token",
+              "original_hours": 14,
+              "realistic_hours": 22,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Access болон refresh token механизм хэрэгжүүлэх"
+            },
+            {
+              "name": "Cookie хадгалалт",
+              "original_hours": 8,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Token-ийг secure http-only cookie-д хадгалах"
+            },
+            {
+              "name": "Token revoke систем",
+              "original_hours": 6,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Token-ийг хүчингүй болгох механизм (blacklist)"
+            },
+            {
+              "name": "Audit log",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Нэвтрэлт, гаралт, бүтэлгүй оролдлогын лог хөтлөх"
+            },
+            {
+              "name": "Brute-force protection",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Олон удаагийн бүтэлгүй оролдлогыг хязгаарлах механизм"
+            },
+            {
+              "name": "Security architecture review",
+              "description": "JWT, refresh token, cookie security болон brute-force хамгаалалтын загварын хяналт",
+              "original_hours": 4,
+              "realistic_hours": 6,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US4.2",
+          "title": {
+            "mn": "ESIS Adapter",
+            "eng": "ESIS Adapter"
+          },
+          "description": {
+            "mn": "ESIS системтэй холбогдох adapter хөгжүүлж, өгөгдөл синхронизац хийх.",
+            "eng": "Develop adapter to connect with ESIS system and synchronize data."
+          },
+          "story_points": 20,
+          "service": "esis-adapter",
+          "tasks": [
+            {
+              "name": "Sync worker",
+              "original_hours": 18,
+              "realistic_hours": 30,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "ESIS-ээс өгөгдөл татаж, шинэчлэх worker процесс"
+            },
+            {
+              "name": "Retry + DLQ",
+              "original_hours": 10,
+              "realistic_hours": 20,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Амжилтгүй хүсэлтийг дахин оролдох болон Dead Letter Queue механизм"
+            },
+            {
+              "name": "Dashboard",
+              "original_hours": 12,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer",
+              "description": "Sync статус, алдаа, статистик харах dashboard"
+            },
+            {
+              "name": "Design review: ESIS sync reliability",
+              "description": "Retry, DLQ, sync strategy архитектурын хяналт",
+              "original_hours": 4,
+              "realistic_hours": 6,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic5",
+      "domain": {
+        "mn": "Хэрэглэгчийн удирдлага",
+        "eng": "User Management"
+      },
+      "title": {
+        "mn": "User Management + ESIS Sync",
+        "eng": "User Management + ESIS Sync"
+      },
+      "description": {
+        "mn": "Хэрэглэгчийн бүртгэл, профайл, үүрэг (role)-ийн удирдлагыг хэрэгжүүлэх. ESIS-ээс хэрэглэгчийн мэдээллийг синхрончлох, batch import, search функцуудыг нэмэх.",
+        "eng": "Implement user registration, profile, and role management. Sync user data from ESIS, add batch import and search functionality."
+      },
+      "sprint": "Sprint 3",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": [
+        "Backend Developer (Senior)",
+        "Data Engineer",
+        "Architect"
+      ],
+      "user_stories": [
+        {
+          "id": "US5.1",
+          "title": {
+            "mn": "Identity and profile management",
+            "eng": "Identity and profile management"
+          },
+          "description": {
+            "mn": "Хэрэглэгчийн identity (нэр, имэйл, үүрэг) болон профайл мэдээллийг удирдах систем.",
+            "eng": "System for managing user identity (name, email, role) and profile information."
+          },
+          "story_points": 13,
+          "service": "user-service",
+          "tasks": [
+            {
+              "name": "User CRUD (name, email, role)",
+              "description": "Хэрэглэгчийн үндсэн CRUD үйлдлүүд",
+              "original_hours": 10,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Profile data (via content-service)",
+              "description": "Профайл зураг болон бусад файлыг content-service-ээр удирдах",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Batch import хийх (CSV/Excel)",
+              "description": "Excel/CSV файлаар олон хэрэглэгчийг нэгэн зэрэг импортлох",
+              "original_hours": 15,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Role assignment (student/teacher/parent/staff/manager)",
+              "description": "Хэрэглэгчдэд үүрэг оноох, өөрчлөх",
+              "original_hours": 8,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Search users",
+              "description": "Хэрэглэгчийг нэр, имэйл, үүргээр хайх",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Design review: user data model & API contracts",
+              "description": "User service-ийн өгөгдлийн загвар, API endpoints-ийн архитектурын хяналт",
+              "original_hours": 4,
+              "realistic_hours": 6,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US5.2",
+          "title": {
+            "mn": "ESIS - Хэрэглэгчийн синхрончлол",
+            "eng": "ESIS - User Synchronization"
+          },
+          "description": {
+            "mn": "ESIS системээс хэрэглэгчийн мэдээллийг татаж, user-service-д синхрончлох. Шинэ хэрэглэгч үүсгэх, одоо байгааг шинэчлэх, устгасан хэрэглэгчийг тэмдэглэх.",
+            "eng": "Pull user data from ESIS and synchronize with user-service. Create new users, update existing ones, mark deleted users."
+          },
+          "story_points": 21,
+          "service": "esis-adapter",
+          "tasks": [
+            {
+              "name": "ESIS user API integration",
+              "description": "ESIS-ийн хэрэглэгчийн API-д холбогдох (REST/SOAP)",
+              "original_hours": 12,
+              "realistic_hours": 20,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Incremental sync worker",
+              "description": "Сүүлийн синхрончлолоос хойш өөрчлөгдсөн хэрэглэгчдийг татах механизм",
+              "original_hours": 16,
+              "realistic_hours": 28,
+              "effort_type": "individual",
+              "suggested_role": "Data Engineer"
+            },
+            {
+              "name": "Conflict resolution (email/ID matching)",
+              "description": "ESIS болон орон нутгийн хэрэглэгчийн тааруулах логик (имэйл, ESIS ID)",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Soft delete handling",
+              "description": "ESIS-д устгасан хэрэглэгчийг user-service-д идэвхгүй болгох",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Sync status dashboard (widget)",
+              "description": "Синхрончлолын сүүлийн амжилт, алдаа, статистик харуулах жижиг dashboard",
+              "original_hours": 14,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Review: conflict resolution strategy",
+              "description": "ESIS болон user-service-ийн өгөгдлийн зөрчил шийдвэрлэх аргачлалын хяналт",
+              "original_hours": 4,
+              "realistic_hours": 6,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic6",
+      "domain": {
+        "mn": "Анги ба Хуваарь",
+        "eng": "Classroom & Scheduling"
+      },
+      "title": {
+        "mn": "Анги ба Хуваарь",
+        "eng": "Classroom & Scheduling"
+      },
+      "description": {
+        "mn": "Ангийн удирдлага, сурагчдын бүртгэл, багш томилох, ирц хянах, хичээлийн хуваарь гаргах системүүдийг хэрэгжүүлэх.",
+        "eng": "Implement class management, student enrollment, teacher assignment, attendance tracking, and schedule generation systems."
+      },
+      "sprint": "Sprint 4",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": [
+        "Backend Developer (Senior)",
+        "Frontend Developer",
+        "Architect"
+      ],
+      "user_stories": [
+        {
+          "id": "US6.1",
+          "title": {
+            "mn": "Classroom management",
+            "eng": "Classroom management"
+          },
+          "description": {
+            "mn": "Ангийн бүртгэл, сурагч бүртгэх, багш томилох, хуваарийн суурь функцууд.",
+            "eng": "Class registration, student enrollment, teacher assignment, and basic schedule functions."
+          },
+          "story_points": 13,
+          "service": "classroom-service",
+          "tasks": [
+            {
+              "name": "Class entity CRUD",
+              "original_hours": 10,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Ангийн мэдээллийг үүсгэх, унших, шинэчлэх, устгах"
+            },
+            {
+              "name": "Student enrollment",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Сурагчдыг ангид бүртгэх, зөөх, хасах"
+            },
+            {
+              "name": "Teacher assignment",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Ангид багш томилох, солих"
+            },
+            {
+              "name": "Schedule execution layer",
+              "original_hours": 12,
+              "realistic_hours": 20,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хичээлийн хуваарийн цагийн цоорхойг тодорхойлох"
+            },
+            {
+              "name": "Design review: classroom domain model",
+              "description": "Classroom service-ийн үндсэн entity, харилцааны архитектурын хяналт",
+              "original_hours": 4,
+              "realistic_hours": 6,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US6.2",
+          "title": {
+            "mn": "Attendance tracking",
+            "eng": "Attendance tracking"
+          },
+          "description": {
+            "mn": "Сурагчдын ирцийг тэмдэглэх, тайлан гаргах систем.",
+            "eng": "System for marking student attendance and generating reports."
+          },
+          "story_points": 8,
+          "service": "classroom-service",
+          "tasks": [
+            {
+              "name": "Mark attendance",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Ирц тэмдэглэх (ирсэн, хоцорсон, чөлөөтэй)"
+            },
+            {
+              "name": "Attendance report",
+              "original_hours": 6,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer",
+              "description": "Ирцийн хураангуй, дэлгэрэнгүй тайлан"
+            }
+          ]
+        },
+        {
+          "id": "US6.3",
+          "title": {
+            "mn": "Schedule generator",
+            "eng": "Schedule Generator"
+          },
+          "description": {
+            "mn": "Хичээлийн хуваарийг автоматаар үүсгэх систем. Багш, өрөө, цаг зэрэг хязгаарлалтуудыг харгалзан оновчтой хуваарь гаргах.",
+            "eng": "Automatic schedule generation system. Creates optimal schedules considering constraints like teachers, rooms, and time slots."
+          },
+          "story_points": 40,
+          "service": "classroom-service",
+          "tasks": [
+            {
+              "name": "Build constraint model",
+              "original_hours": 14,
+              "realistic_hours": 30,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хязгаарлалтуудыг математик загвар болгон томьёолох"
+            },
+            {
+              "name": "Implement scheduling algorithm",
+              "original_hours": 25,
+              "realistic_hours": 60,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Constraint-based эсвэл genetic algorithm хэрэгжүүлэх"
+            },
+            {
+              "name": "UI/UX",
+              "original_hours": 18,
+              "realistic_hours": 40,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer",
+              "description": "Хуваарь үүсгэх, засварлах, харах интерфейс"
+            },
+            {
+              "name": "Review: scheduling algorithm approach",
+              "description": "Хуваарийн алгоритмын constraint model болон computational complexity-ийн хяналт",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic7",
+      "domain": {
+        "mn": "Төгсөлт ба Дэвшилт",
+        "eng": "Academic Lifecycle"
+      },
+      "title": {
+        "mn": "Төгсөлт ба Дэвшилт",
+        "eng": "Graduation & Promotion"
+      },
+      "sprint": "Sprint 5",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": ["Backend Developer (Senior)"],
+      "description": {
+        "mn": "Сурагчдын дэвшилт (дараа жилийн түвшинд шилжих) болон төгсөлтийн процессыг автоматжуулах. Дүнгээс хамаарсан дүрмийн engine хэрэгжүүлэх.",
+        "eng": "Automate student promotion (moving to next grade level) and graduation processes. Implement rule engine based on grades."
+      },
+      "user_stories": [
+        {
+          "id": "US7.1",
+          "title": {
+            "mn": "Promotion engine",
+            "eng": "Promotion engine"
+          },
+          "story_points": 13,
+          "service": "academic-service",
+          "description": {
+            "mn": "Дүнгээс хамаарч сурагчдыг дараа жилийн түвшинд шилжүүлэх автомат систем.",
+            "eng": "Automatic system for promoting students to the next grade level based on grades."
+          },
+          "tasks": [
+            {
+              "name": "Promotion rules (listen to grade.finalized events)",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Дэвшилтийн дүрмийг тодорхойлж, grade.finalized event-д subscribe хийх"
+            },
+            {
+              "name": "Bulk promotion job",
+              "original_hours": 12,
+              "realistic_hours": 22,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Олон сурагчийг нэгэн зэрэг дэвшүүлэх batch job"
+            },
+            {
+              "name": "Preview system",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer",
+              "description": "Дэвшилт хийхээс өмнө үр дүнг урьдчилан харах систем"
+            }
+          ]
+        },
+        {
+          "id": "US7.2",
+          "title": {
+            "mn": "Graduation engine",
+            "eng": "Graduation engine"
+          },
+          "story_points": 13,
+          "service": "academic-service",
+          "description": {
+            "mn": "Төгсөх эрхтэй эсэхийг шалгаж, зөвшөөрлийн workflow болон transcript үүсгэх систем.",
+            "eng": "System for checking graduation eligibility, approval workflow, and transcript generation."
+          },
+          "tasks": [
+            {
+              "name": "Eligibility check (credits, requirements)",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Кредит болон төгсөх шаардлагын биелэлтийг шалгах"
+            },
+            {
+              "name": "Approval workflow",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Багш, захиргааны зөвшөөрлийн дараалал"
+            },
+            {
+              "name": "Transcript PDF generation",
+              "original_hours": 12,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Дүнгийн хураангуй PDF үүсгэж, content-service-д хадгалах"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic8",
+      "domain": {
+        "mn": "Үнэлгээ",
+        "eng": "Assessment"
+      },
+      "title": {
+        "mn": "Шалгалт ба үнэлгээ",
+        "eng": "Assessment"
+      },
+      "sprint": "Sprint 5",
+      "duration": "2 weeks",
+      "priority": "Medium",
+      "description": {
+        "mn": "Шалгалт, даалгавар, дүнгийн удирдлагын систем. Дүн тооцох, харах, жагсаалт хэвлэх функцуудыг хэрэгжүүлэх.",
+        "eng": "Exam, assignment, and grade management system. Implement grade calculation, viewing, and reporting functions."
+      },
+      "assigned_roles": ["Backend Developer (Senior)", "Frontend Developer"],
+      "user_stories": [
+        {
+          "id": "US8.1",
+          "title": {
+            "mn": "Exam and grading",
+            "eng": "Exam and grading"
+          },
+          "story_points": 21,
+          "service": "assessment-service",
+          "description": {
+            "mn": "Шалгалт тодорхойлох, дүн оруулах, дүн тооцох, event хэвлэх систем.",
+            "eng": "System for defining exams, entering grades, calculating grades, and publishing events."
+          },
+          "tasks": [
+            {
+              "name": "Exam definition",
+              "original_hours": 10,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Шалгалтын мэдээллийг бүртгэх (гарчиг, огноо, дээд оноо)"
+            },
+            {
+              "name": "Grade entry (manual or import)",
+              "original_hours": 12,
+              "realistic_hours": 22,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Дүн гараар оруулах эсвэл файлаар импортлох"
+            },
+            {
+              "name": "Grade calculation",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Дүн тооцох алгоритм"
+            },
+            {
+              "name": "Publish grade.finalized event to NATS",
+              "original_hours": 4,
+              "realistic_hours": 8,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Дүн эцэслэгдсэн event-ийг NATS руу илгээх"
+            },
+            {
+              "name": "Student grade view",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer",
+              "description": "Сурагч өөрийн дүнг харах интерфейс"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic9",
+      "domain": {
+        "mn": "Шалгалтын систем (тусдаа)",
+        "eng": "Exam Engine (separate system)"
+      },
+      "title": {
+        "mn": "Exam Engine – 50,000 зэрэгцээ сурагчийн шалгалт",
+        "eng": "Exam Engine – 50,000 concurrent students"
+      },
+      "description": {
+        "mn": "assessment-service-ээс тусдаа, бие даасан шалгалт өгөх систем (exam-taking engine). 200+ сургуулийн нийт 50,000 сурагч зэрэгцээ нэг цэгт шалгалт өгөх боломжтой байх ёстой. assessment-service нь шалгалт тодорхойлох/дүн удирдахад зориулагдсан бол энэ систем зөвхөн real-time шалгалт өгөх session, хариулт хадгалалт, цаг хяналт, integrity-г хариуцна.",
+        "eng": "A standalone exam-taking engine, separate from assessment-service. Must support 50,000 students across 200+ schools taking exams concurrently at peak. assessment-service defines exams and manages grades; this system owns the real-time exam session, answer persistence, timer enforcement, and integrity checks."
+      },
+      "sprint": "Sprint 6",
+      "duration": "2 weeks",
+      "priority": "Critical",
+      "assigned_roles": [
+        "Architect",
+        "Backend Developer (Senior)",
+        "DevOps Engineer",
+        "QA Engineer",
+        "Frontend Developer"
+      ],
+      "user_stories": [
+        {
+          "id": "US9.1",
+          "title": {
+            "mn": "Exam session engine (high concurrency)",
+            "eng": "Exam session engine (high concurrency)"
+          },
+          "description": {
+            "mn": "Сурагч шалгалт эхлэх, асуулт авах, хариулт илгээх, цаг дуусахад автоматаар хадгалах session удирдлага. 50,000 зэрэгцээ session-ийг даах архитектур.",
+            "eng": "Session management for starting an exam, fetching questions, submitting answers, and auto-saving on timeout. Architecture must sustain 50,000 concurrent sessions."
+          },
+          "story_points": 34,
+          "service": "exam-engine",
+          "tasks": [
+            {
+              "name": "Exam session state machine (not_started/in_progress/submitted/expired)",
+              "description": "Сурагчийн шалгалтын session-ийн төлөв шилжилтийг тодорхойлох",
+              "original_hours": 12,
+              "realistic_hours": 22,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            },
+            {
+              "name": "Answer submission pipeline (write-buffered, queue-backed)",
+              "description": "Хариултыг шууд DB-д бичихгүй, NATS/Kafka-аар buffer хийж, batch-аар хадгалах – 50,000 зэрэгцээ бичих ачааллыг даах",
+              "original_hours": 20,
+              "realistic_hours": 40,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Horizontal scaling: stateless exam-engine pods + Redis Cluster session store",
+              "description": "Session state-ийг Redis Cluster-д хадгалж, exam-engine pod-уудыг бүрэн stateless болгох",
+              "original_hours": 16,
+              "realistic_hours": 30,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Reconnect / offline-resilience (network drop dunд алдахгүй)",
+              "description": "Сурагчийн интернет тасрах, хуудас дахин ачааллах тохиолдолд хариулт алдагдахгүй сэргээх логик",
+              "original_hours": 14,
+              "realistic_hours": 26,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Server-side timer enforcement",
+              "description": "Шалгалтын хугацааг клиент дээр найдахгүй, server дээр баталгаажуулах",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Exam-taking UI (timer, auto-save indicator, navigation)",
+              "description": "Сурагчийн шалгалт өгөх интерфейс, сүлжээ тасрах үед мэдэгдэх",
+              "original_hours": 20,
+              "realistic_hours": 36,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Design review: 50,000 concurrent session architecture",
+              "description": "Scaling, queueing, session store-ийн architecture хяналт",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US9.2",
+          "title": {
+            "mn": "Exam integrity ба anti-cheating",
+            "eng": "Exam integrity & anti-cheating"
+          },
+          "description": {
+            "mn": "Шалгалтын цэвэр байдлыг хангах: tab-switch илрүүлэх, нэг session нэг хэрэглэгчээр хязгаарлах, асуултын randomization, suspicious activity лог.",
+            "eng": "Ensure exam integrity: detect tab-switching, enforce single active session per student, question randomization, suspicious activity logging."
+          },
+          "story_points": 13,
+          "service": "exam-engine",
+          "tasks": [
+            {
+              "name": "Single active session enforcement (token-based)",
+              "description": "Нэг сурагч зэрэгцээ хоёр төхөөрөмжөөс нэвтэрч шалгалт өгөхийг хориглох",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Tab-switch / focus-loss detection + logging",
+              "description": "Browser tab солих, focus алдах үед event бүртгэх",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Question pool randomization per student",
+              "description": "Сурагч бүрт өөр дараалал/хувилбараар асуулт өгөх",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Proctor dashboard (live monitoring, flagged students)",
+              "description": "Багш/admin-д шалгалтыг live хянах, тэмдэгтэй сурагчдыг харах dashboard",
+              "original_hours": 14,
+              "realistic_hours": 26,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        },
+        {
+          "id": "US9.3",
+          "title": {
+            "mn": "50,000 хэрэглэгчийн ачаалал тест",
+            "eng": "50,000-user load test"
+          },
+          "description": {
+            "mn": "Бодит шалгалтын өдрийн оргил ачааллыг симуляцлах load test, autoscaling баталгаажуулалт, assessment-service-тэй холбох.",
+            "eng": "Simulate peak exam-day load, validate autoscaling, and integrate results back into assessment-service."
+          },
+          "story_points": 13,
+          "service": "exam-engine",
+          "tasks": [
+            {
+              "name": "Load test scripts (k6/Locust) at 50,000 concurrent users",
+              "description": "50,000 зэрэгцээ хэрэглэгчийн trafic симуляцлах",
+              "original_hours": 14,
+              "realistic_hours": 28,
+              "effort_type": "individual",
+              "suggested_role": "QA Engineer"
+            },
+            {
+              "name": "Autoscaling tuning for exam-window burst traffic",
+              "description": "Шалгалт эхлэх мөчид огцом ачаалал нэмэгдэхэд зориулсан Kubernetes HPA/cluster autoscaler тохиргоо",
+              "original_hours": 12,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer"
+            },
+            {
+              "name": "Submit finalized exam results to assessment-service (event)",
+              "description": "Шалгалт дууссаны дараа дүнг assessment-service рүү event-ээр дамжуулах",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic10",
+      "domain": {
+        "mn": "Контент ба Curriculum",
+        "eng": "Content & Curriculum"
+      },
+      "description": {
+        "mn": "Хичээлийн хөтөлбөр (curriculum), хичээлийн төлөвлөгөө, сургалтын материалын удирдлагын систем.",
+        "eng": "Curriculum management, lesson planning, and learning content management system."
+      },
+      "title": {
+        "mn": "Контент ба Curriculum",
+        "eng": "Content & Curriculum"
+      },
+      "sprint": "Sprint 7",
+      "duration": "2 weeks",
+      "priority": "Medium",
+      "assigned_roles": ["Backend Developer (Senior)"],
+      "user_stories": [
+        {
+          "id": "US10.1",
+          "title": {
+            "mn": "Curriculum structure",
+            "eng": "Curriculum structure"
+          },
+          "description": {
+            "mn": "Хичээлийн хөтөлбөр, курс, хичээлийн төлөвлөгөөг бүтэцлэх систем.",
+            "eng": "System for structuring academic programs, courses, and lesson plans."
+          },
+          "story_points": 13,
+          "service": "curriculum-service",
+          "tasks": [
+            {
+              "name": "Course definition",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хичээлийн мэдээллийг тодорхойлох (код, нэр, кредит)"
+            },
+            {
+              "name": "Lesson plan",
+              "original_hours": 12,
+              "realistic_hours": 22,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хичээлийн төлөвлөгөө (сэдэв, зорилго)"
+            },
+            {
+              "name": "Link to content-service",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хичээлийн материал content-service-тэй холбох"
+            },
+            {
+              "name": "Curriculum versioning",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хөтөлбөрийн хувилбар хяналт (versioning)"
+            }
+          ]
+        },
+        {
+          "id": "US10.2",
+          "title": {
+            "mn": "Content storage",
+            "eng": "Content storage"
+          },
+          "story_points": 8,
+          "service": "content-service",
+          "description": {
+            "mn": "Файл, медиа, сургалтын материалыг хадгалах, удирдах систем.",
+            "eng": "System for storing and managing files, media, and learning materials."
+          },
+          "tasks": [
+            {
+              "name": "File upload service (MinIO)",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "MinIO объект хадгалах системд файл байршуулах сервис"
+            },
+            {
+              "name": "Media metadata management",
+              "original_hours": 6,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Медиа файлын мета-мэдээллийг удирдах"
+            },
+            {
+              "name": "Access control (RBAC)",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Файлд хандах эрхийн хяналт (үүрэг дээр суурилсан)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic11",
+      "domain": {
+        "mn": "Санхүү",
+        "eng": "Finance"
+      },
+      "title": {
+        "mn": "Санхүү ба Cafeteria",
+        "eng": "Finance & Cafeteria"
+      },
+      "sprint": "Sprint 8",
+      "duration": "2 weeks",
+      "priority": "Medium",
+      "assigned_roles": ["Backend Developer (Senior)", "Frontend Developer"],
+      "description": {
+        "mn": "Санхүүгийн удирдлага (төлбөр, нэхэмжлэх, үлдэгдэл) болон хоолны газрын үйл ажиллагааны системүүд. Cafeteria нь шууд төлбөр боловсруулдаггүй, зөвхөн хоолны домэйныг удирдана.",
+        "eng": "Financial management (payments, invoices, balances) and cafeteria operations systems. Cafeteria only manages meal domain, not direct payment processing."
+      },
+      "user_stories": [
+        {
+          "id": "US11.1",
+          "title": {
+            "mn": "Financial management (all payments)",
+            "eng": "Financial management (all payments)"
+          },
+          "description": {
+            "mn": "Бүх санхүүгийн гүйлгээг (хичээлийн төлбөр, хоолны төлбөр, бусад төлбөр) нэгдсэн байдлаар удирдах систем.",
+            "eng": "Unified system for managing all financial transactions (tuition, meal payments, other fees)."
+          },
+          "story_points": 21,
+          "service": "financial-service",
+          "tasks": [
+            {
+              "name": "Student balance",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Сурагчийн үлдэгдэл хянах"
+            },
+            {
+              "name": "Invoice generation",
+              "original_hours": 12,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Нэхэмжлэх үүсгэх (хичээлийн төлбөр, хоол, бусад хураамж)"
+            },
+            {
+              "name": "Payment processing (gateway)",
+              "original_hours": 16,
+              "realistic_hours": 32,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Төлбөрийн системтэй холбогдож, гүйлгээ боловсруулах"
+            },
+            {
+              "name": "Transaction history",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer",
+              "description": "Гүйлгээний түүх хөтлөх, харах"
+            }
+          ]
+        },
+        {
+          "id": "US11.2",
+          "title": {
+            "mn": "Cafeteria domain (no payment logic)",
+            "eng": "Cafeteria domain (no payment logic)"
+          },
+          "description": {
+            "mn": "Хоолны газрын домэйн: хоолны төлөвлөгөө, цэс, сурагчийн хоол сонголт. Төлбөрийг шууд боловсруулдаггүй, харин event гаргаж financial-service дуудана.",
+            "eng": "Cafeteria domain: meal plans, menus, student meal selection. Does not process payments directly, but emits events for financial-service."
+          },
+          "story_points": 8,
+          "service": "cafeteria-service",
+          "tasks": [
+            {
+              "name": "Meal plan definition",
+              "original_hours": 8,
+              "realistic_hours": 14,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хоолны төлөвлөгөө тодорхойлох (өдрийн хоол, үдийн хоол гэх мэт)"
+            },
+            {
+              "name": "Daily menu",
+              "original_hours": 6,
+              "realistic_hours": 10,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Өдрийн цэсийг тодорхойлох, харах"
+            },
+            {
+              "name": "Student meal selection",
+              "original_hours": 10,
+              "realistic_hours": 18,
+              "effort_type": "individual",
+              "suggested_role": "Frontend Developer",
+              "description": "Сурагч хоолоо сонгох интерфейс"
+            },
+            {
+              "name": "Emit meal.selected event",
+              "original_hours": 4,
+              "realistic_hours": 8,
+              "effort_type": "individual",
+              "suggested_role": "Backend Developer (Senior)",
+              "description": "Хоол сонгосон event гаргаж, financial-service-д төлбөр тооцох дохио өгөх"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic12",
+      "domain": {
+        "mn": "Шилжүүлэг",
+        "eng": "Cutover"
+      },
+      "title": {
+        "mn": "Final Cutover",
+        "eng": "Final Cutover"
+      },
+      "sprint": "Sprint 8",
+      "duration": "2 weeks",
+      "priority": "Critical",
+      "assigned_roles": ["DevOps Engineer", "QA Engineer"],
+      "description": {
+        "mn": "Хуучин системээс шинэ систем рүү эцсийн шилжилт хийх. Traffic шилжүүлэх, өгөгдлийн эцсийн валидац, rollback төлөвлөгөө, post-migration мониторинг.",
+        "eng": "Final migration from legacy to new system. Traffic switching, final data validation, rollback plan, and post-migration monitoring."
+      },
+      "user_stories": [
+        {
+          "id": "US12.1",
+          "title": {
+            "mn": "Production cutover plan",
+            "eng": "Production cutover plan"
+          },
+          "description": {
+            "mn": "Production орчинд шилжих бүрэн төлөвлөгөө, алхам алхмаар заавар, rollback процедур.",
+            "eng": "Complete production cutover plan with step-by-step instructions and rollback procedures."
+          },
+          "story_points": 13,
+          "service": "DevOps",
+          "tasks": [
+            {
+              "name": "Final data migration validation",
+              "original_hours": 12,
+              "realistic_hours": 24,
+              "effort_type": "individual",
+              "suggested_role": "QA Engineer",
+              "description": "Эцсийн өгөгдлийн шилжилтийг баталгаажуулах тест"
+            },
+            {
+              "name": "Switch traffic to new system",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "Gateway дээр traffic-ийг шинэ систем рүү шилжүүлэх"
+            },
+            {
+              "name": "Rollback procedure",
+              "original_hours": 6,
+              "realistic_hours": 12,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "Алдаа гарвал хуучин систем рүү буцах процедур"
+            },
+            {
+              "name": "Post-migration monitoring",
+              "original_hours": 8,
+              "realistic_hours": 16,
+              "effort_type": "individual",
+              "suggested_role": "DevOps Engineer",
+              "description": "Шилжсэний дараах системийн ажиллагааг хянах, alert тохируулах"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic13",
+      "domain": {
+        "mn": "Багшийн портал – Ангийн сэтгүүл",
+        "eng": "Teacher Portal – Homeroom Class Journal"
+      },
+      "title": {
+        "mn": "Ангийн журнал",
+        "eng": "Homeroom teacher journal"
+      },
+      "sprint": "Sprint 8",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": [
+        "Backend Developer (Senior)",
+        "Frontend Developer",
+        "Architect"
+      ],
+      "user_stories": [
+        {
+          "id": "US13.1",
+          "title": {
+            "mn": "Ангийн сэтгүүл – үндсэн бүртгэл",
+            "eng": "Class journal – core"
+          },
+          "service": "classroom-service",
+          "story_points": 13,
+          "tasks": [
+            {
+              "name": "Add 'lesson' entity (date, topic, teacher_notes, class_id)",
+              "realistic_hours": 12,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Link attendance records to lesson_id (instead of just date)",
+              "realistic_hours": 10,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Journal summary (aggregate attendance, lesson notes, grade links)",
+              "realistic_hours": 14,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "API: GET /classes/{id}/journal?school_year=...",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for homeroom journal (table view, lesson notes editor)",
+              "realistic_hours": 24,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Design review: lesson & journal data model",
+              "description": "Lesson entity, attendance linkage, journal summary архитектурын хяналт",
+              "realistic_hours": 6,
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US13.2",
+          "title": {
+            "mn": "Ангийн тэмдэглэл (нот)",
+            "eng": "Class notes"
+          },
+          "service": "classroom-service",
+          "story_points": 8,
+          "tasks": [
+            {
+              "name": "Add note types: for student, for class, journal summary",
+              "realistic_hours": 10,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Support 'Students Involved' checkbox (multiple students)",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for adding/viewing notes (modal, filters)",
+              "realistic_hours": 16,
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic14",
+      "domain": {
+        "mn": "Багшийн портал – Сурагчийн өргөтгөсөн профайл",
+        "eng": "Teacher Portal – Student Extended Profile"
+      },
+      "title": {
+        "mn": "Сурагчийн бүртгэл (ангийн багш)",
+        "eng": "Student records (homeroom teacher)"
+      },
+      "sprint": "Sprint 9",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": [
+        "Backend Developer (Senior)",
+        "Frontend Developer",
+        "Architect"
+      ],
+      "user_stories": [
+        {
+          "id": "US14.1",
+          "title": {
+            "mn": "Сурагчийн хувийн мэдээлэл & хэрэгсэл",
+            "eng": "Student info & tools"
+          },
+          "service": "user-service",
+          "story_points": 13,
+          "tasks": [
+            {
+              "name": "Login certificate update (generate/reset password)",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Uniform & textbook tracking (checkout/return)",
+              "realistic_hours": 12,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Health checkups & vaccinations (per student)",
+              "realistic_hours": 10,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Growth measurements (height/weight, date)",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for student profile tabs (info, health, uniform, growth)",
+              "realistic_hours": 20,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Review: extended profile data design",
+              "description": "Сурагчийн нэмэлт профайл өгөгдлийн загвар, хадгалалтын стратегийн хяналт",
+              "realistic_hours": 6,
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US14.2",
+          "title": {
+            "mn": "Үйл ажиллагаа, амжилт, зан араншин",
+            "eng": "Activities, achievements, behavior"
+          },
+          "service": "user-service",
+          "story_points": 8,
+          "tasks": [
+            {
+              "name": "Extracurricular participation (event, date, notes)",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Achievements & accomplishments (award, certificate)",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Behavior & attitude records (positive/negative, notes)",
+              "realistic_hours": 10,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Observations & assessments (free text, date)",
+              "realistic_hours": 6,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for activity log (timeline view)",
+              "realistic_hours": 16,
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        },
+        {
+          "id": "US14.3",
+          "title": {
+            "mn": "Сурагчийн жилийн тайлан",
+            "eng": "Student annual report"
+          },
+          "service": "academic-service",
+          "story_points": 8,
+          "tasks": [
+            {
+              "name": "Aggregate attendance, behavior, activities, grades",
+              "realistic_hours": 16,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Generate PDF report (school year)",
+              "realistic_hours": 12,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for report preview & download",
+              "realistic_hours": 10,
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic15",
+      "domain": {
+        "mn": "Багшийн портал – Хичээлийн багшийн сэтгүүл (Gradebook)",
+        "eng": "Teacher Portal – Subject Teacher Journal (Gradebook)"
+      },
+      "title": {
+        "mn": "Багшийн журнал",
+        "eng": "Subject teacher journal"
+      },
+      "sprint": "Sprint 9",
+      "duration": "2 weeks",
+      "priority": "High",
+      "assigned_roles": [
+        "Backend Developer (Senior)",
+        "Frontend Developer",
+        "Architect"
+      ],
+      "user_stories": [
+        {
+          "id": "US15.1",
+          "title": {
+            "mn": "Хичээлийн сэтгүүл – attendance & lesson notes",
+            "eng": "Subject journal – attendance & notes"
+          },
+          "service": "classroom-service",
+          "story_points": 13,
+          "tasks": [
+            {
+              "name": "Reuse lesson entity (already added in US13.1)",
+              "realistic_hours": 0,
+              "suggested_role": "Already done"
+            },
+            {
+              "name": "API: GET /teachers/{id}/subject-journal (grouped by class)",
+              "realistic_hours": 12,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Mark attendance for each lesson (existing attendance endpoint)",
+              "realistic_hours": 0,
+              "suggested_role": "Already done"
+            },
+            {
+              "name": "Add per‑lesson teacher notes (field on lesson)",
+              "realistic_hours": 6,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for subject journal (lesson list, attendance toggle, notes editor)",
+              "realistic_hours": 20,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Review: subject journal aggregation",
+              "description": "Subject teacher-ийн олон ангийн журнал нэгтгэх аргачлалын хяналт",
+              "realistic_hours": 6,
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US15.2",
+          "title": {
+            "mn": "Хичээлийн үнэлгээ (Үнэлгээ 1 & 2)",
+            "eng": "Subject assessments (Assessment 1 & 2)"
+          },
+          "service": "assessment-service",
+          "story_points": 13,
+          "tasks": [
+            {
+              "name": "Add 'grade_category' to assessment (term, season, midyear, end‑of‑year)",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "API: POST /assessments/grade with category",
+              "realistic_hours": 6,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Aggregate grades by category for report card",
+              "realistic_hours": 10,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for entering Үнэлгээ 1 and Үнэлгээ 2 per student",
+              "realistic_hours": 18,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Design review: grade categories & aggregation",
+              "description": "Үнэлгээний категори, дүнгийн нэгтгэл архитектурын хяналт",
+              "realistic_hours": 6,
+              "suggested_role": "Architect"
+            }
+          ]
+        },
+        {
+          "id": "US15.3",
+          "title": {
+            "mn": "Хичээлийн сэтгүүлийн хураангуй тэмдэглэл",
+            "eng": "Journal summary note"
+          },
+          "service": "classroom-service",
+          "story_points": 5,
+          "tasks": [
+            {
+              "name": "Add 'journal_summary' field to class entity (per school year)",
+              "realistic_hours": 6,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for editing summary (rich text)",
+              "realistic_hours": 8,
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic16",
+      "domain": {
+        "mn": "Багшийн портал – Хичээлийн сан",
+        "eng": "Teacher Portal – Curriculum & Content"
+      },
+      "title": {
+        "mn": "Даалгавар, үнэлгээний сан, хичээлийн сан",
+        "eng": "Assignment bank, assessment bank, lesson library"
+      },
+      "sprint": "Sprint 10",
+      "duration": "2 weeks",
+      "priority": "Medium",
+      "assigned_roles": ["Backend Developer (Senior)", "Frontend Developer"],
+      "user_stories": [
+        {
+          "id": "US16.1",
+          "title": {
+            "mn": "Assignment & assessment bank",
+            "eng": "Assignment & assessment banks"
+          },
+          "service": "curriculum-service",
+          "story_points": 13,
+          "tasks": [
+            {
+              "name": "CRUD for assignment templates (title, description, max_score)",
+              "realistic_hours": 12,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "CRUD for assessment rubrics (criteria, weights)",
+              "realistic_hours": 14,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Link to content-service for attachments",
+              "realistic_hours": 6,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for banks (grid, search by subject/grade)",
+              "realistic_hours": 16,
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        },
+        {
+          "id": "US16.2",
+          "title": {
+            "mn": "Хичээлийн сан",
+            "eng": "Lesson library"
+          },
+          "service": "content-service",
+          "story_points": 8,
+          "tasks": [
+            {
+              "name": "Upload lesson materials (video, PDF, slides)",
+              "realistic_hours": 10,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Tag lessons by subject, grade, topic",
+              "realistic_hours": 12,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "Search & filter API",
+              "realistic_hours": 8,
+              "suggested_role": "Backend Developer (Senior)"
+            },
+            {
+              "name": "UI for browsing lesson library (cards, preview)",
+              "realistic_hours": 14,
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Epic17",
+      "domain": {
+        "mn": "Бусад порталууд",
+        "eng": "Other Portals"
+      },
+      "title": {
+        "mn": "Менежер, захирал, ажилтан, сурагч, эцэг эх",
+        "eng": "Manager, Principal, Staff, Student, Parent"
+      },
+      "sprint": "Sprint 10",
+      "duration": "2 weeks",
+      "priority": "Medium",
+      "assigned_roles": ["Frontend Developer"],
+      "user_stories": [
+        {
+          "id": "US17.1",
+          "title": {
+            "mn": "Ролын дагуу харагдац",
+            "eng": "Role‑based dashboards"
+          },
+          "service": "gateway",
+          "story_points": 21,
+          "tasks": [
+            {
+              "name": "Manager dashboard (aggregated reports)",
+              "realistic_hours": 24,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Principal dashboard (school‑wide views)",
+              "realistic_hours": 20,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Staff dashboard (limited views)",
+              "realistic_hours": 16,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Student portal (grades, attendance, journal, uniform)",
+              "realistic_hours": 24,
+              "suggested_role": "Frontend Developer"
+            },
+            {
+              "name": "Parent portal (student data, messages, payments)",
+              "realistic_hours": 24,
+              "suggested_role": "Frontend Developer"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tech_stack": {
+    "backend": ["Go", "PostgreSQL", "Redis", "NATS", "MinIO"],
+    "frontend": ["React", "Vite"],
+    "serving": "Frontend static build served via Go binary / nginx",
+    "note": {
+      "mn": "Бүх микросервис нэг технологийн стектэй (Go, PostgreSQL, Redis, NATS, MinIO). Frontend бүхэлдээ React + Vite, статик build-ийг Go сервер эсвэл nginx-ээр serve хийнэ.",
+      "eng": "Every microservice shares one uniform tech stack (Go, PostgreSQL, Redis, NATS, MinIO). Frontend is entirely React + Vite; the static build is served via a Go binary or nginx."
+    }
+  }
+}
